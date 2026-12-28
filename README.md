@@ -24,7 +24,8 @@ This role takes a different approach:
 | SSH | Key-only login, no root login, modern key exchange, ciphers and MACs, shorter login grace, verbose logging | `hardening_ssh_enabled` |
 | fail2ban | sshd jail using the systemd journal and nftables, with longer bans for repeat offenders | `hardening_fail2ban_enabled` |
 | auditd | Baseline rules for accounts, sudo, SSH config, cron, time changes and kernel modules, each with a search key | `hardening_auditd_enabled` |
-| AIDE | File integrity database | `hardening_aide_enabled` |
+| AIDE | File integrity database, checked daily by a systemd timer | `hardening_aide_enabled` |
+| Firewall | nftables, drop by default, SSH always allowed, in its own table. **Off by default** | `hardening_firewall_enabled` |
 | Updates | Automatic security updates (unattended-upgrades or dnf-automatic) | `hardening_auto_updates_enabled` |
 | Kernel | Network sysctl settings: no redirects or source routing, SYN cookies, reverse-path filtering | `hardening_sysctl_enabled` |
 
@@ -39,7 +40,8 @@ roles/linux_hardening
   |-- ssh.yml ------> safety check: key present? -> drop-in config -> sshd -t -> restart
   |-- fail2ban.yml -> jail.d/00-hardening.local -> restart
   |-- auditd.yml ---> rules.d/50-hardening.rules -> augenrules --load
-  |-- aide.yml -----> install -> initialise database
+  |-- aide.yml -----> install (no recommends) -> initialise database -> daily check timer
+  |-- firewall.yml -> nftables table "hardening" (off by default) -> nft -c -> load
   |-- auto_updates.yml
   `-- sysctl.yml ---> sysctl.d/90-hardening.conf -> sysctl --system
 ```
@@ -79,6 +81,9 @@ All variables are in [roles/linux_hardening/defaults/main.yml](roles/linux_harde
 | `hardening_fail2ban_ignoreip` | localhost | Add your management network |
 | `hardening_auto_updates_reboot` | `false` | Debian/Ubuntu automatic reboot |
 | `hardening_aide_init` | `true` | First run takes several minutes |
+| `hardening_firewall_enabled` | `false` | Turn on once you know which ports the host needs |
+| `hardening_firewall_allowed_tcp_ports` | `[]` | e.g. `[80, 443]`. SSH is always allowed |
+| `hardening_firewall_forward_policy` | `accept` | Keep `accept` on hosts running containers or VMs |
 
 ## Testing
 
@@ -107,7 +112,7 @@ Lynis hardening index on fresh official cloud images, before and after one run o
 | Ubuntu 24.04 (cloud image) | 3.0.9 | 59 | 69 | +10 | 47 → 41 | 2 → 3 |
 
 - A second run of the role changed nothing on either host (`changed=0`). Afterwards, SSH offered public-key login only.
-- Remaining warnings: pending updates on the fresh images (the role's automatic security updates install them), no firewall rules (an optional firewall is planned for v1.0.0) and, on Debian, Lynis 3.0.8 not reading the newer `.sources` repository format.
+- Remaining warnings: pending updates on the fresh images (the role's automatic security updates install them), no firewall rules (v1.0.0 adds an optional nftables firewall) and, on Debian, Lynis 3.0.8 not reading the newer `.sources` repository format.
 - **Fixed in v0.1.1:** in v0.1.0, installing AIDE on Ubuntu 24.04 also installed Postfix through package recommends, listening on port 25 on all interfaces (the extra warning, Lynis MAIL-8818). v0.1.1 installs AIDE without recommends, and CI now fails if anything listens on port 25 outside loopback. If you used v0.1.0, see the upgrade note in [CHANGELOG.md](CHANGELOG.md).
 
 Lynis scores are a guide, not a compliance result.
@@ -116,7 +121,7 @@ Lynis scores are a guide, not a compliance result.
 
 - **Containers:** audit rules, sysctl settings and the AIDE database can't be fully tested in containers, which share the host kernel. CI checks their configuration; I test them for real on lab VMs.
 - **Not a compliance benchmark.** This is a practical baseline, not a CIS or STIG implementation. Use a full benchmark if you need certified compliance.
-- **No firewall yet.** Host firewall rules are planned for 1.0.0, off by default.
+- **The firewall is off by default.** Turning it on blocks every inbound port except SSH and the ones you list. Check what the host serves first.
 - **AllowTcpForwarding is off.** This breaks SSH tunnels until you turn it back on.
 
 ## Roadmap

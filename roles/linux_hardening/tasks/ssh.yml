@@ -75,6 +75,23 @@
     mode: "0600"
   notify: Restart sshd
 
+- name: SSH | Count weak Diffie-Hellman moduli
+  ansible.builtin.command: >-
+    awk -v min={{ hardening_ssh_moduli_min_bits - 1 }}
+    '$1 !~ /^#/ && NF >= 7 && $5 < min {n++} END {print n+0}' /etc/ssh/moduli
+  register: hardening_weak_moduli
+  changed_when: false
+  failed_when: false
+
+- name: SSH | Remove weak Diffie-Hellman moduli
+  ansible.builtin.shell: >-
+    awk -v min={{ hardening_ssh_moduli_min_bits - 1 }}
+    '$1 ~ /^#/ || NF < 7 || $5 >= min' /etc/ssh/moduli > /etc/ssh/moduli.hardening &&
+    mv /etc/ssh/moduli.hardening /etc/ssh/moduli && chmod 0644 /etc/ssh/moduli
+  when: (hardening_weak_moduli.stdout | default('0') | int) > 0
+  changed_when: true
+  notify: Restart sshd
+
 - name: SSH | Validate the full configuration before any restart
   ansible.builtin.command: /usr/sbin/sshd -t
   changed_when: false

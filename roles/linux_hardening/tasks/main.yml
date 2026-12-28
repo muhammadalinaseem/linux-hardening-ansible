@@ -25,6 +25,10 @@
   ansible.builtin.include_tasks: aide.yml
   when: hardening_aide_enabled | bool
 
+- name: Configure the host firewall
+  ansible.builtin.include_tasks: firewall.yml
+  when: hardening_firewall_enabled | bool
+
 - name: Configure automatic security updates
   ansible.builtin.include_tasks: auto_updates.yml
   when: hardening_auto_updates_enabled | bool

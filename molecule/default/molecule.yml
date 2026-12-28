@@ -27,6 +27,10 @@ provisioner:
         # Building the AIDE database is slow and not useful in CI.
         hardening_aide_init: false
         hardening_ssh_key_check_user: root
+        # The firewall is off by default; test it here. Molecule talks to the
+        # containers through Docker, not SSH, so it can't lock itself out.
+        hardening_firewall_enabled: true
+        hardening_firewall_allowed_tcp_ports: [443]
 verifier:
   name: ansible
 scenario:

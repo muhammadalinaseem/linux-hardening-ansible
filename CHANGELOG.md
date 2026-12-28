@@ -4,10 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-### Planned for 1.0.0
-- Host firewall (nftables), off by default
-- Scheduled AIDE checks with a systemd timer
-- Removal of weak Diffie-Hellman moduli
+## [1.0.0] - 2026-12-28
+
+### Added
+- Host firewall with nftables, **off by default**: drop-by-default input policy, SSH always allowed, optional TCP/UDP ports, rate-limited drop logging. Uses its own `inet hardening` table, so fail2ban and Docker rules are untouched. The ruleset is validated with `nft -c` before it is written
+- RHEL family: refuses to run alongside an active firewalld unless `hardening_firewall_disable_firewalld: true`
+- Daily AIDE check: enables the packaged `dailyaidecheck.timer` on Debian/Ubuntu, or installs an `aide-check` service and timer elsewhere
+- Removal of Diffie-Hellman moduli smaller than 3072 bits from `/etc/ssh/moduli`
+- Molecule tests for the firewall, the AIDE timer and the moduli clean-up
 
 ## [0.1.1] - 2026-11-05
 

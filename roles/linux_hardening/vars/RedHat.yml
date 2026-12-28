@@ -12,3 +12,4 @@ hardening_aide_packages:
   - aide
 hardening_auto_updates_packages:
   - dnf-automatic
+hardening_firewall_config: /etc/sysconfig/nftables.conf

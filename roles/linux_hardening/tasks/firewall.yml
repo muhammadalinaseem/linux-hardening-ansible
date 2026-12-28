@@ -1,0 +1,52 @@
+---
+- name: Firewall | Check whether firewalld is running (RHEL family)
+  ansible.builtin.systemd_service:
+    name: firewalld
+  register: hardening_firewalld
+  failed_when: false
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Firewall | Refuse to run alongside an active firewalld
+  ansible.builtin.assert:
+    that:
+      - hardening_firewall_disable_firewalld | bool
+    fail_msg: >-
+      firewalld is active. Two firewall managers on one host cause confusion.
+      Set hardening_firewall_disable_firewalld: true to stop and mask it,
+      or keep firewalld and leave hardening_firewall_enabled: false.
+    quiet: true
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - (hardening_firewalld.status.ActiveState | default('inactive')) == 'active'
+
+- name: Firewall | Stop and mask firewalld
+  ansible.builtin.systemd_service:
+    name: firewalld
+    state: stopped
+    enabled: false
+    masked: true
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - hardening_firewall_disable_firewalld | bool
+    - (hardening_firewalld.status.LoadState | default('not-found')) != 'not-found'
+
+- name: Firewall | Install nftables
+  ansible.builtin.package:
+    name: nftables
+    state: present
+
+- name: Firewall | Deploy the ruleset (validated before it is written)
+  ansible.builtin.template:
+    src: nftables_hardening.conf.j2
+    dest: "{{ hardening_firewall_config }}"
+    owner: root
+    group: root
+    mode: "0600"
+    validate: nft -c -f %s
+  notify: Load firewall rules
+
+- name: Firewall | Enable nftables at boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+    state: started
