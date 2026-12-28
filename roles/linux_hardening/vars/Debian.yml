@@ -14,3 +14,4 @@ hardening_aide_packages:
 hardening_auto_updates_packages:
   - unattended-upgrades
   - apt-listchanges
+hardening_firewall_config: /etc/nftables.conf

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=AIDE file integrity check
+Documentation=man:aide(1)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/aide --check
+Nice=19
+IOSchedulingClass=idle

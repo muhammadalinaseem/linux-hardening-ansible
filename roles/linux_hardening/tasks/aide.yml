@@ -42,3 +42,42 @@
   when:
     - hardening_aide_init | bool
     - ansible_facts['os_family'] == 'RedHat'
+
+- name: AIDE | Look for the packaged daily check timer (Debian/Ubuntu)
+  ansible.builtin.stat:
+    path: /lib/systemd/system/dailyaidecheck.timer
+  register: hardening_aide_packaged_timer
+  when: hardening_aide_check_enabled | bool
+
+- name: AIDE | Enable the packaged daily check
+  ansible.builtin.systemd_service:
+    name: dailyaidecheck.timer
+    enabled: true
+    state: started
+  when:
+    - hardening_aide_check_enabled | bool
+    - hardening_aide_packaged_timer.stat.exists
+
+- name: AIDE | Install a daily check service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - aide-check.service
+    - aide-check.timer
+  when:
+    - hardening_aide_check_enabled | bool
+    - not hardening_aide_packaged_timer.stat.exists
+
+- name: AIDE | Enable the daily check timer
+  ansible.builtin.systemd_service:
+    name: aide-check.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when:
+    - hardening_aide_check_enabled | bool
+    - not hardening_aide_packaged_timer.stat.exists

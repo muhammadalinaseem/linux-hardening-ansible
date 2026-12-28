@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        distro: [debian12, ubuntu2404, rockylinux9]
+        distro: [debian12, ubuntu2404, rockylinux9, rockylinux10]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -54,8 +54,9 @@ jobs:
           python-version: "3.12"
       - name: Install Molecule
         run: |
-          pip install ansible-core molecule "molecule-plugins[docker]" docker
-          ansible-galaxy collection install -r molecule/default/requirements.yml
+          # The full "ansible" package already includes the collections Molecule
+          # needs, so CI does not depend on Ansible Galaxy being up.
+          pip install ansible molecule "molecule-plugins[docker]" docker
       - name: Run Molecule
         run: molecule test
         env:

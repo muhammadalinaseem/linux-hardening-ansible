@@ -39,6 +39,10 @@ hardening_ssh_ciphers:
   - aes256-ctr
   - aes192-ctr
   - aes128-ctr
+# Remove Diffie-Hellman group-exchange moduli smaller than this from
+# /etc/ssh/moduli. Only matters if a diffie-hellman-group-exchange
+# algorithm is ever re-enabled; kept as defence in depth.
+hardening_ssh_moduli_min_bits: 3072
 hardening_ssh_macs:
   - hmac-sha2-512-etm@openssh.com
   - hmac-sha2-256-etm@openssh.com
@@ -68,6 +72,25 @@ hardening_auditd_load_rules: true
 hardening_aide_enabled: true
 # Building the first database takes several minutes on a real server.
 hardening_aide_init: true
+
+# Run a daily AIDE check with a systemd timer (Debian/Ubuntu use the
+# packaged dailyaidecheck.timer when it exists).
+hardening_aide_check_enabled: true
+hardening_aide_check_time: "04:05"
+
+# --- Host firewall (nftables) -----------------------------------------------
+# OFF by default. Enable only after checking which ports the host needs.
+# The SSH port is always allowed. Uses its own nftables table, so it does not
+# touch fail2ban's or Docker's rules.
+hardening_firewall_enabled: false
+hardening_firewall_allowed_tcp_ports: []
+hardening_firewall_allowed_udp_ports: []
+# Drop forwarded traffic? Leave "accept" on hosts that run containers or VMs.
+hardening_firewall_forward_policy: accept
+hardening_firewall_log_drops: true
+# RHEL family: firewalld and this ruleset should not both manage the host.
+# Set true to stop and mask firewalld when the firewall is enabled.
+hardening_firewall_disable_firewalld: false
 
 # --- Automatic security updates ---------------------------------------------
 hardening_auto_updates_enabled: true

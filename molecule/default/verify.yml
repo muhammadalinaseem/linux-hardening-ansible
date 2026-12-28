@@ -83,3 +83,44 @@
           - "'postfix' not in ansible_facts.packages"
           - "'exim4-daemon-light' not in ansible_facts.packages"
       when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Read the firewall table
+      ansible.builtin.command: nft list table inet hardening
+      register: nft_table
+      changed_when: false
+
+    - name: Check the firewall drops by default and allows SSH and 443
+      ansible.builtin.assert:
+        that:
+          - nft_table.stdout is search('policy drop')
+          - nft_table.stdout is search('tcp dport 22 accept')
+          - nft_table.stdout is search('tcp dport 443 accept')
+
+    - name: Count moduli smaller than 3072 bits
+      ansible.builtin.command: >-
+        awk '$1 !~ /^#/ && NF >= 7 && $5 < 3071 {n++} END {print n+0}' /etc/ssh/moduli
+      register: weak_moduli
+      changed_when: false
+
+    - name: Check no weak moduli remain
+      ansible.builtin.assert:
+        that:
+          - weak_moduli.stdout | int == 0
+
+    - name: Query the AIDE timers
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+      register: aide_timers
+      failed_when: false
+      loop:
+        - dailyaidecheck.timer
+        - aide-check.timer
+
+    - name: Assert one daily AIDE timer is enabled
+      ansible.builtin.assert:
+        that:
+          - >-
+            aide_timers.results
+            | map(attribute='status', default={})
+            | map(attribute='UnitFileState', default='')
+            | select('equalto', 'enabled') | list | length >= 1

@@ -1,0 +1,38 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Host firewall from the linux_hardening role.
+# Only the "hardening" table is replaced on reload; tables created by
+# fail2ban, Docker or others are left alone.
+
+table inet hardening {}
+delete table inet hardening
+
+table inet hardening {
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iif "lo" accept
+    meta l4proto { icmp, ipv6-icmp } accept
+
+    tcp dport {{ hardening_ssh_port }} accept comment "ssh"
+{% for port in hardening_firewall_allowed_tcp_ports %}
+    tcp dport {{ port }} accept
+{% endfor %}
+{% for port in hardening_firewall_allowed_udp_ports %}
+    udp dport {{ port }} accept
+{% endfor %}
+{% if hardening_firewall_log_drops | bool %}
+    limit rate 5/minute burst 10 packets log prefix "nft-hardening-drop: "
+{% endif %}
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy {{ hardening_firewall_forward_policy }};
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}
