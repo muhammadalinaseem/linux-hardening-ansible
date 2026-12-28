@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        distro: [debian12, ubuntu2404, rockylinux9]
+        distro: [debian12, ubuntu2404, rockylinux9, rockylinux10]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -55,7 +55,12 @@ jobs:
       - name: Install Molecule
         run: |
           pip install ansible-core molecule "molecule-plugins[docker]" docker
-          ansible-galaxy collection install -r molecule/default/requirements.yml
+          # Galaxy is sometimes briefly unavailable, so try a few times.
+          for i in 1 2 3 4 5; do
+            ansible-galaxy collection install -r molecule/default/requirements.yml && exit 0
+            echo "Attempt $i failed, waiting"; sleep $((i * 15))
+          done
+          exit 1
       - name: Run Molecule
         run: molecule test
         env:

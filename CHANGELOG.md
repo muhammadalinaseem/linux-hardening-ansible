@@ -12,6 +12,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Daily AIDE check: enables the packaged `dailyaidecheck.timer` on Debian/Ubuntu, or installs an `aide-check` service and timer elsewhere
 - Removal of Diffie-Hellman moduli smaller than 3072 bits from `/etc/ssh/moduli`
 - Molecule tests for the firewall, the AIDE timer and the moduli clean-up
+- Rocky Linux 10 support, tested in CI alongside Rocky Linux 9
 
 ## [0.1.1] - 2026-11-05
 
